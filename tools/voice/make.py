@@ -11,7 +11,7 @@ import numpy as np, soundfile as sf
 HERE = os.path.dirname(os.path.abspath(__file__)); W = os.environ.get('VOICE_WORK', HERE + '/work'); TTS = os.environ.get('VOICE_TTS', HERE + '/supertonic'); ASR = os.environ.get('VOICE_ASR', HERE + '/whisper-small')
 LINES = json.load(open(W + '/lines.json')); os.makedirs(W + '/wav', exist_ok=True); SCORES = W + '/scores.json'
 VOICE = {'doc-f': 0, 'alt-f': 0, 'body-f': 0, 'doc-m': 6, 'alt-m': 6, 'body-m': 6, 'feel-f': 1, 'feel-m': 9, 'pt-ernesto': 9, 'pt-lucia': 1, 'pt-rosa': 2, 'pt-miguel': 7, 'pt-carmen': 4, 'pt-javier': 8, 'pt-elena': 3, 'pt-mateo': 5}
-SPOKEN = [('911', 'nueve uno uno')]
+SPOKEN = [('911', 'nueve uno uno'), ('«aaa»', '¡aaaah!')]
 ITEMS = [(VOICE[p], t) for p in LINES for t in LINES[p]]; ITEMS = list(dict.fromkeys(ITEMS))
 path = lambda v, t: f"{W}/wav/{v}-{hashlib.sha1(t.encode()).hexdigest()[:14]}.wav"
 def spoken(t):
