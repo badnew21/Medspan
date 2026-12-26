@@ -1,5 +1,9 @@
 node_modules/
 .DS_Store
 tools/anatomy/sources/
+tools/voice/work/
+tools/voice/supertonic/
+tools/voice/whisper-small/
+__pycache__/
 tools/anatomy/*.json
 !tools/anatomy/package.json

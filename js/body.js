@@ -71,3 +71,7 @@ export function regionName(id) {
   const w = (R.side === 'l' ? 'izquierd' : 'derech') + (f ? 'a' : 'o') + (pl ? 's' : '');
   return [pl ? `${R.es} del lado ${R.side === 'l' ? 'izquierdo' : 'derecho'}` : `${R.es} ${w}`, `${R.side === 'l' ? 'left' : 'right'} ${R.en}`];
 }
+
+// Symptoms in the atlas: id, English, singular, plural, noun, other words
+export const FEEL = [['pain', 'Pain', 'Me duele', 'Me duelen', 'el dolor', 'dolencia, molestia'], ['burn', 'Burning', 'Me arde', 'Me arden', 'el ardor', 'me quema'], ['numb', 'Numbness', 'Se me duerme', 'Se me duermen', 'el adormecimiento', 'entumido (Mexico, Central America)'], ['swell', 'Swelling', 'Se me hinchó', 'Se me hincharon', 'la hinchazón', 'inflamado; edema is clinical'], ['bleed', 'Bleeding', 'Me sangra', 'Me sangran', 'el sangrado', 'me sale sangre; hemorragia for heavy bleeding'], ['bruise', 'Bruise', 'Tengo un moretón en', 'Tengo un moretón en', 'el moretón', 'morado, cardenal'], ['rash', 'Rash', 'Me salió sarpullido en', 'Me salió sarpullido en', 'el sarpullido', 'ronchas, salpullido; comezón = itch']];
+export const feelLine = (f, name) => `${/^(las|los) /.test(name) ? f[3] : f[2]} ${name}.`;

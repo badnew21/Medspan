@@ -1,8 +1,8 @@
 import {Scene} from './scene.js';
-import {REGIONS, ORGANS, region, regionName, organ, baseName} from './body.js';
+import {REGIONS, ORGANS, region, regionName, organ, baseName, FEEL, feelLine} from './body.js';
 import {STAGES, PHRASES, NEAR, fill} from './phrases.js';
 import {CASES, toDoctor} from './cases.js';
-import {speech, say, hush} from './speech.js';
+import {speech, say, hush, warm} from './speech.js';
 import {icon} from './icons.js';
 
 const $ = s => document.querySelector(s), panel = $('#panel'), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -14,6 +14,7 @@ speech.on = store.sound; speech.slow = store.slow;
 let scene, C = null, keys = null, seq = 0;
 const stageOf = id => STAGES.find(s => s[0] === id);
 const G = () => ({pf: C?.sex === 'female', df: store.df}), F = s => fill(s, G()), D = s => toDoctor(s, store.df);
+const pt = () => ({sex: C?.sex, pt: C?.id});
 const doc = () => store.df ? 'female' : 'male';
 const mark = (id, ok) => { const b = store.box[id] ?? 1; store.box[id] = ok ? Math.min(5, b + 1) : 0; save(); };
 
@@ -21,7 +22,7 @@ const mark = (id, ok) => { const b = store.box[id] ?? 1; store.box[id] = ok ? Ma
 const sayBtn = (t, who = 'doc', label = 'Listen') => `<button class="say" type="button" data-say="${esc(t)}" data-who="${who}" aria-label="${label}: ${esc(t)}">${icon('sound')}</button>`;
 const head = (t, sub = '') => `<div class="head tight"><h2>${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ''}</h2><button class="icon" type="button" id="snd" aria-label="Sound on or off" aria-pressed="${speech.on}">${icon(speech.on ? 'sound' : 'mute')}</button><button class="icon" type="button" id="exit" aria-label="Back to the board">${icon('home')}</button></div>`;
 function draw(html, tall) { panel.innerHTML = html; panel.scrollTop = 0; panel.classList.toggle('tall', !!tall); document.body.classList.toggle('tallp', !!tall); $('#exit')?.addEventListener('click', menu); $('#snd')?.addEventListener('click', e => { speech.on = store.sound = !speech.on; save(); if (!speech.on) hush(); e.currentTarget.innerHTML = icon(speech.on ? 'sound' : 'mute'); e.currentTarget.setAttribute('aria-pressed', speech.on); }); layout(); }
-panel.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) { e.stopPropagation(); say(b.dataset.say, {sex: b.dataset.who === 'pt' ? C?.sex : doc(), start: () => { if (b.dataset.who === 'pt') scene.talking = true; }, end: () => scene.talking = false}); } });
+panel.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) { e.stopPropagation(); say(b.dataset.say, {...(b.dataset.who === 'pt' ? pt() : {sex: doc()}), start: () => { if (b.dataset.who === 'pt') scene.talking = true; }, end: () => scene.talking = false}); } });
 function layout() { const m = innerWidth <= 760; scene?.size(m ? {r: 0, b: panel.classList.contains('tall') ? innerHeight * .66 : innerHeight * .56} : {r: panel.offsetWidth + 14, b: 0}); }
 addEventListener('resize', layout);
 function cue(name, text) { const c = $('#cue'); if (name) c.innerHTML = icon(name) + `<div lang="es">${esc(text || '')}</div>`; c.classList.toggle('on', !!name); }
@@ -42,7 +43,7 @@ function present(v, pid) {
   scene.label((pid in ORGANFX ? ORGANFX[pid] : null) || FXWORD[v.fx] || regionName(id)); return id;
 }
 const words = id => { const R = id && region(id); if (!R || !R.col.length && !R.clin) return ''; return `<div class="ways"><h3>Other words for ${esc(R.en)}</h3>${[[R.es, 'standard'], ...(R.clin ? [[R.clin, 'anatomical, clinical']] : []), ...R.col].map(way).join('')}</div>`; };
-const way = ([es, note]) => `<div class="way">${sayBtn(F(es))}<div><b lang="es">${esc(F(es))}</b><span>${esc(note || '')}</span></div></div>`;
+const way = ([es, note], who) => `<div class="way">${sayBtn(F(es), who === 'pt' ? 'pt' : 'doc')}<div><b lang="es">${esc(F(es))}</b><span>${esc(note || '')}</span></div></div>`;
 
 // ---------- board ----------
 function menu() {
@@ -55,13 +56,13 @@ function menu() {
   <p class="fine">For learning phrases. In real care, use a qualified medical interpreter until you are certified. The patients are fictional.<br>Anatomy: <a href="https://github.com/MervinR07/open-anatomy-3d">open-anatomy-3d</a> (BodyParts3D © DBCLS, HuBMAP Human Reference Atlas, MakeHuman), CC BY 4.0. Finer organs: <a href="https://www.npmjs.com/package/abussola-med-models">abussola-med-models</a>, CC BY 4.0. Male surface, hair and lungs: <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy">Z-Anatomy</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Adapted.</p>`, true);
   panel.querySelectorAll('[data-case]').forEach(b => b.onclick = () => encounter(b.dataset.case)); $('#drill').onclick = () => drill(); $('#atlas').onclick = () => atlas(); $('#book').onclick = book;
   panel.querySelectorAll('[data-df]').forEach(b => b.onclick = () => { store.df = b.dataset.df === 'true'; save(); menu(); }); panel.querySelectorAll('[data-slow]').forEach(b => b.onclick = () => { store.slow = speech.slow = b.dataset.slow === 'true'; save(); menu(); });
-  scene.home();
+  scene.home(); warm(doc());
 }
 async function bring(c) { if (!scene.models[c.sex]) draw(`<div id="load"><h2>${esc(c.name || 'Next patient')}</h2><p>Bringing in the patient…</p><div class="bar"><i id="loadbar"></i></div></div>`); await scene.load(c.sex, p => { const b = $('#loadbar'); if (b) b.style.width = p * 100 + '%'; }); scene.look(c); scene.beatHz = Math.min(2.2, c.vit.hr / 60); }
 
 // ---------- encounter ----------
 async function encounter(cid, start = 0) {
-  const c = CASES.find(x => x.id === cid), my = ++seq; hush(); ui(); cue(); try { await bring(c); } catch (e) { return fail(e, () => encounter(cid)); } if (my !== seq) return; C = c; scene.home();
+  const c = CASES.find(x => x.id === cid), my = ++seq; hush(); ui(); cue(); try { await bring(c); } catch (e) { return fail(e, () => encounter(cid)); } if (my !== seq) return; C = c; warm(doc()); warm(c.sex, c.id); scene.home();
   const res = []; const stageAt = []; let cur = 'saludo'; c.turns.forEach((t, i) => { if (t.p) cur = PHRASES[t.p].stage; stageAt[i] = cur; });
   const rail = i => { $('#rail').innerHTML = STAGES.map(([id, es, en]) => { const all = stageAt.map((s, k) => s === id ? k : -1).filter(k => k >= 0), dn = all.filter(k => k < i).length; return `<div class="${stageAt[i] === id ? 'on' : ''}"><b lang="es">${es.replace('Motivo de consulta','Motivo').replace('Historia del dolor','Historia').replace('Revisión por sistemas','Sistemas').replace('Examen físico','Examen').replace('Antecedentes','Pasado')}</b><span>${{'Chief complaint':'Complaint','History of present illness':'HPI','Review of systems':'ROS','Past history':'Past','Physical exam':'Exam'}[en] || en}</span><i style="--w:${all.length ? dn / all.length * 100 : 0}%"></i></div>`; }).join(''); };
   const last = i => { for (let k = i - 1; k >= 0; k--) if (c.turns[k].es) return c.turns[k]; return null; };
@@ -81,7 +82,7 @@ async function encounter(cid, start = 0) {
         panel.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (x !== b && !x.classList.contains('no')) x.classList.add('dim'); }); b.classList.add('ok'); $('#fb').innerHTML = ''; b.querySelector('span').insertAdjacentHTML('beforeend', `<em lang="en">${esc(p.en)}</em>`);
         const rid = present(v, p.id); const reply = `<div class="pt">${sayBtn(D(t.es), 'pt')}<div class="t"><p class="who">${esc(c.name)}</p><p class="es" lang="es">${esc(D(t.es))}</p><p class="en">${esc(t.en)}</p></div></div>`;
         finishTurn(reply + (p.alts.length ? `<div class="ways"><h3>Other ways to say it</h3>${p.alts.map(way).join('')}</div>` : '') + (['sistemas', 'dolor', 'motivo', 'examen'].includes(p.stage) && v.r && !FXWORD[v.fx] ? words(rid) : ''), p.id);
-        say(F(p.es), {sex: doc(), end: () => { if (seq !== me) return; say(D(t.es), {sex: c.sex, start: () => scene.talking = true, end: () => scene.talking = false}); }}); };
+        say(F(p.es), {sex: doc(), end: () => { if (seq !== me) return; say(D(t.es), {...pt(), start: () => scene.talking = true, end: () => scene.talking = false}); }}); };
       panel.querySelectorAll('.opt').forEach(b => b.onclick = () => choose(+b.dataset.k));
       $('#hint').onclick = () => { hints++; if (hints === 1) { present(v, p.id); scene.label(null); $('#cue div') && ($('#cue div').textContent = ''); $('#hint').textContent = 'Another hint: translate the choices'; } else { panel.querySelectorAll('.opt').forEach((b, k) => { if (!b.querySelector('em')) b.querySelector('span').insertAdjacentHTML('beforeend', `<em lang="en">${esc(opts[k].en || 'Careful with this one.')}</em>`); }); $('#hint').hidden = true; } };
       keys = k => { if (done && (k === 'Enter' || k === ' ') && document.activeElement?.id !== 'next' && !document.activeElement?.closest?.('button')) { next(); return true; } if (/^[1-4]$/.test(k)) { choose(k - 1); return true; } if (k === 'h' && !done) { $('#hint')?.click(); return true; } };
@@ -89,18 +90,18 @@ async function encounter(cid, start = 0) {
       draw(top + bubble(t, true) + `<div class="goal"><h3>Listen and look</h3><p>Click the part of the body ${esc(c.name)} is talking about.</p></div><div id="fb"></div><div id="after" aria-live="polite"></div><div class="row"><button class="btn alt" type="button" id="hint">Show me</button></div>`);
       const reveal = (id, good) => { scene.onPick = null; document.body.classList.remove('aim'); scene.show({r: id, fx: 'pain'}); $('#skin').value = scene.skinT * 100; scene.label(regionName(id)); finishTurn(`<div class="fb good"><b>${good ? 'Yes.' : 'Here it is.'}</b> "${esc(t.en)}" ${esc(t.note)}</div>` + words(id)); };
       scene.onPick = h => { if (done || !h.region) return; if (scene.hits(h.region, t.ok, h.point)) return reveal(t.ok.includes(h.region) ? h.region : t.ok[0], true); tries++; const [es, en] = regionName(h.region); scene.setSpots([[scene.spot(h.region).p, scene.spot(h.region).r, 4]]); scene.target = {p: scene.spot(h.region).p.clone(), id: h.region}; scene.label([es, en]); $('#fb').innerHTML = `<div class="fb">You clicked <b lang="es">${esc(es)}</b> (${esc(en)}). ${tries > 1 ? 'Need the back? Use "Turn patient", or press "Show me".' : 'Listen again.'}</div>`; say(es, {sex: doc()}); };
-      $('#hint').onclick = () => { tries++; reveal(t.ok[0], false); }; setTimeout(() => { if (seq === me) say(D(t.es), {sex: c.sex, start: () => scene.talking = true, end: () => scene.talking = false}); }, 500);
+      $('#hint').onclick = () => { tries++; reveal(t.ok[0], false); }; setTimeout(() => { if (seq === me) say(D(t.es), {...pt(), start: () => scene.talking = true, end: () => scene.talking = false}); }, 500);
       keys = k => { if (k === 'h' && !done) { $('#hint')?.click(); return true; } if (done && (k === 'Enter')) { if (document.activeElement?.closest?.('button')) return; next(); return true; } };
     } else {
       const opts = shuffle([{en: t.en, right: 1}, ...t.wrong.map(en => ({en}))]);
       draw(top + bubble(t, true) + `<div class="goal"><h3>Colloquial Spanish</h3><p>What did ${esc(c.name)} just tell you?</p></div><div class="opts">${opts.map((o, k) => `<button class="opt" type="button" data-k="${k}"><kbd>${k + 1}</kbd><span>${esc(o.en)}</span></button>`).join('')}</div><div id="fb"></div><div id="after" aria-live="polite"></div><div class="row"><button class="btn alt" type="button" id="hint">Hint: show it on the patient</button></div>`);
       const choose = k => { const b = panel.querySelector(`[data-k="${k}"]`); if (done || !b || b.disabled) return; if (!opts[k].right) { tries++; b.classList.add('no'); b.disabled = true; $('#fb').innerHTML = '<div class="fb">Not quite. Listen once more, or ask for the hint.</div>'; return; } b.classList.add('ok'); panel.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (x !== b) x.classList.add('dim'); }); $('#fb').innerHTML = ''; present(t.v); finishTurn(`<div class="fb good">${esc(t.note)}</div>`); };
-      panel.querySelectorAll('.opt').forEach(b => b.onclick = () => choose(+b.dataset.k)); $('#hint').onclick = () => { hints++; present(t.v); $('#hint').hidden = true; }; keys = k => { if (/^[1-4]$/.test(k)) { choose(k - 1); return true; } if (k === 'h' && !done) { $('#hint')?.click(); return true; } }; setTimeout(() => { if (seq === me) say(D(t.es), {sex: c.sex, start: () => scene.talking = true, end: () => scene.talking = false}); }, 500);
+      panel.querySelectorAll('.opt').forEach(b => b.onclick = () => choose(+b.dataset.k)); $('#hint').onclick = () => { hints++; present(t.v); $('#hint').hidden = true; }; keys = k => { if (/^[1-4]$/.test(k)) { choose(k - 1); return true; } if (k === 'h' && !done) { $('#hint')?.click(); return true; } }; setTimeout(() => { if (seq === me) say(D(t.es), {...pt(), start: () => scene.talking = true, end: () => scene.talking = false}); }, 500);
     }
   }
   function finish() {
     ui(); cue(); scene.front(); const pc = Math.round(res.filter(r => r.ok).length / res.length * 100); store.best[c.id] = Math.max(store.best[c.id] || 0, pc); save(); const miss = res.filter(r => !r.ok); const nx = CASES[(CASES.indexOf(c) + 1) % CASES.length];
-    draw(head(`${c.name}: chart closed`, c.title) + `<div class="pad"><div class="score">${pc}%</div><p>right on the first try, without hints</p></div><div class="bars">${STAGES.map(([id, es, en]) => { const a = res.filter(r => r.st === id); if (!a.length) return ''; const g = a.filter(r => r.ok).length; return `<span>${es}</span><i style="--w:${g / a.length * 100}%"></i><span>${g}/${a.length}</span>`; }).join('')}</div>${miss.length ? `<div class="ways"><h3>Worth another look</h3>${miss.map(r => r.t.p ? way([PHRASES[r.t.p].es, PHRASES[r.t.p].en]) : way([D(r.t.es), r.t.en])).join('')}</div>` : ''}<div class="row sticky">${miss.some(r => r.t.p) ? '<button class="btn" type="button" id="again">Drill these</button>' : ''}<button class="btn grow" type="button" id="nx">Next: ${esc(nx.name)}</button><button class="btn alt" type="button" id="redo">Repeat</button></div>`, true);
+    draw(head(`${c.name}: chart closed`, c.title) + `<div class="pad"><div class="score">${pc}%</div><p>right on the first try, without hints</p></div><div class="bars">${STAGES.map(([id, es, en]) => { const a = res.filter(r => r.st === id); if (!a.length) return ''; const g = a.filter(r => r.ok).length; return `<span>${es}</span><i style="--w:${g / a.length * 100}%"></i><span>${g}/${a.length}</span>`; }).join('')}</div>${miss.length ? `<div class="ways"><h3>Worth another look</h3>${miss.map(r => r.t.p ? way([PHRASES[r.t.p].es, PHRASES[r.t.p].en]) : way([D(r.t.es), r.t.en], 'pt')).join('')}</div>` : ''}<div class="row sticky">${miss.some(r => r.t.p) ? '<button class="btn" type="button" id="again">Drill these</button>' : ''}<button class="btn grow" type="button" id="nx">Next: ${esc(nx.name)}</button><button class="btn alt" type="button" id="redo">Repeat</button></div>`, true);
     $('#nx').onclick = () => encounter(nx.id); $('#redo').onclick = () => encounter(c.id); $('#again') && ($('#again').onclick = () => drill(miss.filter(r => r.t.p).map(r => r.t.p)));
   }
   turn(start);
@@ -132,7 +133,6 @@ async function drill(only) {
 }
 
 // ---------- body atlas ----------
-const FEEL = [['pain', 'Pain', 'Me duele', 'Me duelen', 'el dolor', 'dolencia, molestia'], ['burn', 'Burning', 'Me arde', 'Me arden', 'el ardor', 'me quema'], ['numb', 'Numbness', 'Se me duerme', 'Se me duermen', 'el adormecimiento', 'entumido (Mexico, Central America)'], ['swell', 'Swelling', 'Se me hinchó', 'Se me hincharon', 'la hinchazón', 'inflamado; edema is clinical'], ['bleed', 'Bleeding', 'Me sangra', 'Me sangran', 'el sangrado', 'me sale sangre; hemorragia for heavy bleeding'], ['bruise', 'Bruise', 'Tengo un moretón en', 'Tengo un moretón en', 'el moretón', 'morado, cardenal'], ['rash', 'Rash', 'Me salió sarpullido en', 'Me salió sarpullido en', 'el sarpullido', 'ronchas, salpullido; comezón = itch']];
 async function atlas(sex = scene.m?.sex || 'male') {
   const my = ++seq; hush(); ui({tools: true}); cue(); const look = C && C.sex === sex ? C : CASES.find(c => c.sex === sex); try { await bring(look); } catch (e) { return fail(e, () => atlas(sex)); } if (my !== seq) return; C = {...look}; let sel = null, feel = null; scene.manual.skin = .32; 
   draw(head('Body atlas', 'Click the patient, or pick a word') + `<div id="sel"></div>
@@ -141,9 +141,9 @@ async function atlas(sex = scene.m?.sex || 'male') {
   $('#skin').value = scene.manual.skin * 100;
   const show = () => { const s = $('#sel'); if (!sel) { s.innerHTML = '<div class="sel"><p class="big">¿Qué parte del cuerpo?</p><p>Click skin for body regions. Lower the skin slider to click organs, bones, muscles and vessels.</p></div>'; return; }
     if (sel.organ) { const o = organ(sel.organ); s.innerHTML = `<div class="sel"><div class="line">${sayBtn(o[0])}<div><p class="big" lang="es">${esc(o[0])}</p><p>${esc(o[1])}</p></div></div>${o[2] ? `<ul><li><b lang="es">${esc(o[2])}</b> <span>everyday</span></li></ul>` : ''}</div>`; return; }
-    const R = region(sel.region), [es, en] = regionName(sel.region), f = FEEL.find(x => x[0] === feel), pl = /^(las|los) /.test(es), line = f ? `${pl ? f[3] : f[2]} ${es}.` : ''; const ph = Object.values(PHRASES).filter(p => p.viz.r && region(p.viz.r)?.key === R.key).slice(0, 4);
+    const R = region(sel.region), [es, en] = regionName(sel.region), f = FEEL.find(x => x[0] === feel), line = f ? feelLine(f, es) : ''; const ph = Object.values(PHRASES).filter(p => p.viz.r && region(p.viz.r)?.key === R.key).slice(0, 4);
     s.innerHTML = `<div class="sel"><div class="line">${sayBtn(es)}<div><p class="big" lang="es">${esc(es)}</p><p>${esc(en)}</p></div></div><ul>${R.clin ? `<li><b lang="es">${esc(R.clin)}</b> <span>anatomical</span></li>` : ''}${R.col.map(([a, b]) => `<li><b lang="es">${esc(a)}</b> <span>${esc(b)}</span></li>`).join('')}</ul></div><div class="sec"><h3>What does the patient feel there?</h3></div><div class="chips">${FEEL.map(x => `<button class="chip" type="button" data-f="${x[0]}" aria-pressed="${feel === x[0]}">${x[1]}</button>`).join('')}</div>${f ? `<div class="pt">${sayBtn(line, 'pt')}<div class="t"><p class="es" lang="es">${esc(line)}</p><p class="en">${esc(f[4])}. Also: ${esc(f[5])}</p></div></div>` : ''}${ph.length ? `<div class="ways"><h3>Phrases that use it</h3>${ph.map(p => way([p.es, p.en])).join('')}</div>` : ''}`;
-    s.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { feel = b.dataset.f; focus(); const y = panel.scrollTop; show(); panel.scrollTop = y; const g = FEEL.find(x => x[0] === feel); say(`${pl ? g[3] : g[2]} ${es}`, {sex: C.sex, start: () => scene.talking = true, end: () => scene.talking = false}); }); };
+    s.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { feel = b.dataset.f; focus(); const y = panel.scrollTop; show(); panel.scrollTop = y; const g = FEEL.find(x => x[0] === feel); say(feelLine(g, es), {...pt(), start: () => scene.talking = true, end: () => scene.talking = false}); }); };
   const focus = () => { if (sel?.region) { scene.show({r: sel.region, fx: feel || 'target', skin: ['bleed', 'bruise', 'rash'].includes(feel)}); scene.label(regionName(sel.region)); scene.free = true; scene.manual.skin = scene.skinT; $('#skin').value = scene.skinT * 100; } };
   const pick = h => { feel = null; if (h.organ) { sel = h; scene.highlight(h.organ); const o = organ(h.organ); const b = scene.m.mesh[h.organ].geometry.boundingSphere.center; scene.target = {p: b.clone(), id: 'organ'}; scene.label([o[0], o[1]]); say(o[0], {sex: doc()}); } else { sel = h; focus(); say(regionName(h.region)[0], {sex: doc()}); } show(); panel.scrollTop = 0; };
   panel.querySelectorAll('[data-r]').forEach(b => b.onclick = () => pick({region: REGIONS[b.dataset.r].s ? b.dataset.r + '_r' : b.dataset.r})); panel.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { const v = !scene.manual[b.dataset.l]; b.setAttribute('aria-pressed', v); if (scene.manual.skin > .96) { scene.manual.skin = .32; $('#skin').value = 32; } scene.free = true; scene.vis = null; scene.setLayer(b.dataset.l, v); }); panel.querySelectorAll('[data-sx]').forEach(b => b.onclick = () => atlas(b.dataset.sx));
@@ -160,5 +160,5 @@ async function book() {
 function fail(e, retry) { console.error(e); draw(`<div class="pad"><h2>The 3D patient didn't load</h2><p style="margin:10px 0 18px">${esc(e.message)}. Check your connection and try again. If you opened the file directly, run it through a local web server instead.</p><button class="btn" type="button" id="retry">Try again</button></div>`); $('#retry').onclick = retry; }
 
 // ---------- start ----------
-async function boot() { try { scene ??= new Scene($('#view'), $('#tag')); } catch (e) { return fail(new Error('This browser could not start WebGL'), () => location.reload()); } layout(); const c = CASES[0]; try { await scene.load(c.sex, p => { const b = $('#loadbar'); if (b) b.style.width = p * 100 + '%'; }); } catch (e) { return fail(e, boot); } scene.look(c); scene.home(true); menu(); self.__turno = {scene, CASES, PHRASES, REGIONS, encounter, atlas, drill, book, present, setCase: id => C = CASES.find(c => c.id === id)}; }
+async function boot() { try { scene ??= new Scene($('#view'), $('#tag')); } catch (e) { return fail(new Error('This browser could not start WebGL'), () => location.reload()); } layout(); const c = CASES[0]; try { await scene.load(c.sex, p => { const b = $('#loadbar'); if (b) b.style.width = p * 100 + '%'; }); } catch (e) { return fail(e, boot); } scene.look(c); scene.home(true); menu(); self.__turno = {scene, speech, say, CASES, PHRASES, REGIONS, encounter, atlas, drill, book, present, setCase: id => C = CASES.find(c => c.id === id)}; }
 boot();

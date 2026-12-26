@@ -5,6 +5,6 @@
   "description": "A 3D medical Spanish game set in an emergency department",
   "scripts": {
     "start": "python3 -m http.server 8124",
-    "test": "node tests/playthrough.cjs http://localhost:8124/"
+    "test": "node tests/audio.cjs http://localhost:8124/ && node tests/playthrough.cjs http://localhost:8124/"
   }
 }

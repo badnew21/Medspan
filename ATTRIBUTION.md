@@ -11,4 +11,6 @@
 
 Changes: the meshes were aligned to common male and female bodies, warped to fit, simplified, recolored, given gowns and blankets, and compressed. The scripts are in `tools/anatomy`.
 
+The recordings in `audio/` were made with [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) by Supertone Inc. The model is under the OpenRAIL-M license, whose use restrictions apply. The voices are computer generated.
+
 [three.js](https://threejs.org) r180 is included in `vendor/three` under the MIT license. The page loads the Overpass font from Google Fonts (SIL Open Font License).

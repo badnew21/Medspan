@@ -20,7 +20,7 @@ Then open http://localhost:8124. There is no build step and nothing to install b
 - A body atlas with skin, organs, bones, muscles and vessels. Pick a body part and a symptom to hear the sentence a patient would say.
 - A phrasebook of 123 phrases with standard, everyday and regional alternatives.
 
-Audio uses the Spanish voices installed in the browser or operating system. If there are none, the game is silent and everything still works. Progress is saved in the browser.
+Every line is recorded in `audio/`: one voice for the doctor (male or female, as you choose) and a different voice for each patient. The voices are synthetic. A line without a recording falls back to the Spanish voice in your browser. Progress is saved in the browser.
 
 Drag to look around and scroll to zoom. Keys 1 to 4 choose an answer, H gives a hint and Enter continues.
 
@@ -34,7 +34,9 @@ Drag to look around and scroll to zoom. Keys 1 to 4 choose an answer, H gives a 
 | `js/scene.js` | 3D scene, highlights, particles, instruments and picking |
 | `js/main.js` | Screens and game flow |
 
-`tests/playthrough.cjs` plays all eight visits, a drill, the atlas and the phrasebook in a headless browser. It needs Playwright, and the server must be running.
+After changing any Spanish, record it again with the scripts in `tools/voice`.
+
+`tests/audio.cjs` plays clips in every voice and checks that every line has a recording. `tests/playthrough.cjs` plays all eight visits, a drill, the atlas and the phrasebook in a headless browser. Both need Playwright, and the server must be running.
 
 ## Limits
 
