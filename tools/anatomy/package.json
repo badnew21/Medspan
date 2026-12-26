@@ -1,0 +1,15 @@
+{
+  "name": "turno-anatomy-pipeline",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node skin.mjs && node stage1.mjs && node stage2.mjs ../../assets male && node stage2.mjs ../../assets female"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "meshoptimizer": "^1.3.0",
+    "three": "^0.180.0"
+  }
+}

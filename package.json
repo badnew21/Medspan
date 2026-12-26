@@ -1,0 +1,10 @@
+{
+  "name": "turno-de-noche",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A 3D medical Spanish game set in an emergency department",
+  "scripts": {
+    "start": "python3 -m http.server 8124",
+    "test": "node tests/playthrough.cjs http://localhost:8124/"
+  }
+}
